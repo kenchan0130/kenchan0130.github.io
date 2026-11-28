@@ -14,8 +14,8 @@ type Element = Extract<HastRoot["children"][number], { type: "element" }>;
 
 interface CodeNode {
   type: "code";
-  lang?: string | null;
-  meta?: string | null;
+  lang?: string | null | undefined;
+  meta?: string | null | undefined;
   value: string;
 }
 
@@ -162,7 +162,7 @@ function decorate(source: string, ctx: PluginContext) {
           y,
           width,
           height,
-          strokeWidth: 1.6,
+          strokeWidth: "1.6",
           ariaHidden: "true",
         },
       };
