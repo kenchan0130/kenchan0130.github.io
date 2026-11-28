@@ -1,6 +1,6 @@
 interface TableNode {
   type: "element";
-  tagName: "table";
+  tagName: string;
 }
 
 interface PluginContext {

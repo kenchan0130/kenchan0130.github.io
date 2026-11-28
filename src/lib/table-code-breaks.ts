@@ -1,19 +1,11 @@
-// hastの型パッケージは直接の依存関係ではないため、このプラグインで使う範囲だけを定義する。
-interface Text {
-  type: "text";
-  value: string;
-}
+import type { fromHtml } from "hast-util-from-html";
 
-interface Element {
-  type: "element";
-  tagName: string;
-  properties: Record<string, unknown>;
-  children: ElementContent[];
-}
-
-type ElementContent = Element | Text | { type: "comment"; value: string };
-
-type Parents = Element | { type: "root"; children: ElementContent[] };
+// hastの型パッケージは直接の依存関係ではないため、hast-util-from-htmlの戻り値から型を得る。
+type Root = ReturnType<typeof fromHtml>;
+type Element = Extract<Root["children"][number], { type: "element" }>;
+type ElementContent = Element["children"][number];
+type Text = Extract<ElementContent, { type: "text" }>;
+type Parents = Extract<Root | ElementContent, { children: unknown }>;
 
 interface PluginContext {
   parent(node: Readonly<Element>): Readonly<Parents> | undefined;
