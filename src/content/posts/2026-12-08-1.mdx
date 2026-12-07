@@ -37,21 +37,26 @@ Microsoft Intune（以下、Intune）では、設定カタログやスクリプ�
 
 ## Intuneでレジストリに値を配布する方法
 
-値を書き込むのは、Windowsに組み込まれたPolicy CSPか、Intune管理拡張機能（IME: Intune Management Extension）が実行するPowerShellのスクリプトです。
-Policy CSPは、MDMクライアント（Windowsに組み込まれた、IntuneなどのMDMから設定を受け取る機能）が受け取った設定をレジストリに書き込む部品で、IMEはWindowsデバイスに自動でインストールされるIntuneのエージェントです。
+5つの方法は、Windowsデバイスで値を書き込むしくみによって、2つに分かれます。
 
-| 方法 | 書き込み元 | 書き込める場所 | 配布をやめたときの値 | 必要なライセンスの例 |
+- 構成プロファイルとして配布し、Windowsに組み込まれたPolicy CSPが値を書き込む
+- PowerShellのスクリプトを配布し、Intune管理拡張機能（IME: Intune Management Extension）の実行したスクリプトで値を書き込む
+
+Policy CSPは、WindowsのMDMクライアント（IntuneなどのMDMから設定を受け取る機能）が受け取った設定を、レジストリに書き込む部品です。
+IMEは、Windowsデバイスに自動でインストールされるIntuneのエージェントです。
+
+| 方法 | 値を書き込むしくみ | 書き込める場所 | 配布をやめたときの値 | 必要なライセンスの例 |
 | --- | --- | --- | --- | --- |
-| 設定カタログ | Policy CSP | Intuneが対応している設定 | 削除される | Microsoft Intune Plan 1[^intune-license] |
-| ADMXのインポート | Policy CSP | アップロードしたADMXの設定 | 削除される | Microsoft Intune Plan 1 |
-| カスタムプロファイル（OMA-URI） | Policy CSP | 取り込んだADMXの設定 | 削除される | Microsoft Intune Plan 1 |
-| プラットフォームスクリプト | IME | 任意 | 残る | Microsoft Intune Plan 1 |
-| 修復スクリプト | IME | 任意 | 残る | Microsoft 365 E3、E5など[^remediations-license] |
+| 設定カタログ | 構成プロファイル（Policy CSP） | Intuneが対応している設定 | 削除される | Microsoft Intune Plan 1[^intune-license] |
+| ADMXのインポート | 構成プロファイル（Policy CSP） | アップロードしたADMXの設定 | 削除される | Microsoft Intune Plan 1 |
+| カスタムプロファイル（OMA-URI） | 構成プロファイル（Policy CSP） | 取り込んだADMXの設定 | 削除される | Microsoft Intune Plan 1 |
+| プラットフォームスクリプト | スクリプト（IME） | 任意 | 残る | Microsoft Intune Plan 1 |
+| 修復スクリプト | スクリプト（IME） | 任意 | 残る | Microsoft 365 E3、E5など[^remediations-license] |
 
 [^intune-license]: Microsoft Intune Plan 1は、Microsoft 365 Business Premium、E3、E5などに含まれます。
 [^remediations-license]: Windows Enterprise E3、E5（Microsoft 365 F3、E3、E5に含まれる）、Windows Education A3、A5、Windows Virtual Desktop Access（VDA）のいずれかが必要です。Microsoft 365 Business Premiumには含まれません。
 
-2つの書き込み元は、次のように別の経路で設定を受け取ります。
+2つのしくみは、次のように別の経路で設定を受け取ります。
 
 ```d2 pad="0" title="構成プロファイルはIntuneからMDMクライアントに届き、Policy CSPがレジストリに書き込む。スクリプトはIMEがIntuneに問い合わせて受け取り、PowerShellがレジストリに書き込む"
 grid-columns: 2
@@ -91,7 +96,6 @@ client.paths.script.ime -> intune.server: 問い合わせ
 設定カタログ、ADMXのインポート、カスタムプロファイルは、MDMクライアントが受け取った設定を、Policy CSPがADMXの定義に従って書き込みます。
 しくみは、[Microsoft IntuneでサードパーティのADMXを配布する](/post/2026-10-14-1)で詳しく紹介しています。
 Policy CSPは、ポリシーが外されると、そのポリシーで書き込んだ値を削除します。
-一方で、管理者がレジストリの値を書き換えても、同期で元に戻すことはありませんでした。
 そのため、ポリシーを外しても値が残る「入れ墨」は、基本的に起きません。
 入れ墨については、[ADMXのしくみと読み方](/post/2026-10-05-1)で紹介しています。
 
@@ -124,9 +128,11 @@ ADMXのインポートは、IntuneにADMXとADMLをアップロードし、そ�
 1. ADMXを使っているプロファイルとインポートしたADMXを削除してから、新しいADMXをインポートする
 2. 名前空間を変えた新しいADMXを用意して、インポートする
 
-同じ設定を持つADMXは、名前空間（ADMXの`policyNamespaces`で宣言する識別子）が同じだとアップロードに失敗するため、2つ目の方法では名前空間を変えます。
 1つ目の方法では、削除してからインポートし直すまでの間、値が配布されません。
-ZoomのADMXはバージョンごとに名前空間が異なる（6.6.5は`ZoomMeetings_HKLM_6_6`、7.2.0は`ZoomMeetings_HKLM_7_2`）ため、2つ目の方法で、6.6.5を残したまま7.2.0をアップロードできました。
+2つ目の方法で名前空間を変えるのは、同じ設定を持つADMXは、名前空間が同じだとアップロードに失敗するためです。
+名前空間は、ADMXの`policyNamespaces`で宣言する識別子です。
+ZoomのADMXは、6.6.5が`ZoomMeetings_HKLM_6_6`、7.2.0が`ZoomMeetings_HKLM_7_2`と、バージョンごとに名前空間が異なります。
+そのため、2つ目の方法で、6.6.5を残したまま7.2.0をアップロードできました。
 しかし、2つのバージョンを並べて切り替えると、次の2つの問題がありました。
 
 #### 古いバージョンのプロファイルを削除すると、新しいバージョンの値も消える
@@ -211,7 +217,7 @@ Graph APIで確かめても、2つの設定は、表示名、カテゴリのパ�
 カスタムプロファイルでは、ADMXの取り込みと値の設定を、それぞれOMA-URIで書きます。
 ADMXのインポートの制限を受けず、取り込むときの名前（AppName）とファイルの識別子（FileUid）を自分で決められます。
 その代わり、OMA-URIと値のXMLを手で書く必要があり、書き間違いはWindowsデバイスに届くまでわかりません。
-1つの値の上限は350,000文字です。
+1つの値の上限は、[350,000文字](/post/2026-10-14-1#admxを取り込む)です。
 
 #### AppNameとFileUidを固定してバージョンを更新する
 
@@ -305,9 +311,8 @@ AppNameを`ZoomFv`として、FileUidを`ZoomMeetings_HKLM_6_6`と`ZoomMeetings_
 2.では、7.2.0は同じAppNameの別のファイルとして取り込まれ、6.6.5と並びました。
 3.では、6.6.5の取り込みを消す`Clear`がコマンドのエラー状態イベント（454）で失敗し、6.6.5の取り込みはWindowsデバイスに残りました。
 ポリシーの削除イベント（819）は記録されず、値も3つとも残りました。
-このエラーは、その後の同期のたびに記録されます。
+ADMXのインポートと異なり値は消えませんでしたが、外した行の取り込みは残り続け、このエラーはその後の同期のたびに記録されます。
 
-ADMXのインポートと異なり値は消えませんでしたが、外した行の取り込みは残り続け、同期のたびにエラーが記録されます。
 
 ### ADMXで書き込めないレジストリ
 
@@ -319,7 +324,7 @@ ADMXのインポートとカスタムプロファイルでADMXを取り込む場
 - `Software\Policies\Microsoft`
 
 例外として、`Software\Policies\Microsoft\Office`や`Software\Microsoft\Edge`など、書き込める場所も一覧で示されています。
-たとえば、Visual Studio Code（以下、VS Code）はADMXを配布していますが、書き込み先の`Software\Policies\Microsoft\VSCode`は、執筆時点の例外の一覧にありません。
+たとえば、Visual Studio Code（以下、VS Code）は[ADMXを配布しています](https://code.visualstudio.com/docs/enterprise/policies)が、書き込み先の`Software\Policies\Microsoft\VSCode`は、執筆時点の例外の一覧にありません。
 ただし、今回の環境では、VS CodeのADMXをOMA-URIで取り込み、この下に値を書き込めました。
 ドキュメントにない挙動のため、例外の一覧にない場所は書き込めないものとして扱うのがよいと思います。
 
@@ -331,8 +336,9 @@ ADMXのインポートとカスタムプロファイルでADMXを取り込む場
 IMEは、MDMクライアントとは別にIntuneへ問い合わせて、割り当てられたスクリプトの追加や変更を受け取ります。
 IMEは、Windowsのサービス（`IntuneManagementExtension`）としてSYSTEMで動きます。
 サービスの実行ファイルは、`C:\Program Files (x86)\Microsoft Intune Management Extension\Microsoft.Management.Services.IntuneWindowsAgent.exe`です。
-問い合わせるのは、8時間ごとと、Windowsデバイスやこのサービスの再起動、ユーザーのサインインの後です。
-[Understand Microsoft Intune Management Extension](https://learn.microsoft.com/en-us/intune/device-management/tools/management-extension-windows)には、この問い合わせはMDMクライアントの問い合わせとは独立していると書かれています。
+[Understand Microsoft Intune Management Extension](https://learn.microsoft.com/en-us/intune/device-management/tools/management-extension-windows)によると、IMEは8時間ごとにIntuneへ問い合わせ、この問い合わせはMDMクライアントの問い合わせとは独立しています。
+[Add PowerShell Scripts to Windows Devices in Microsoft Intune](https://learn.microsoft.com/en-us/intune/device-management/tools/run-powershell-scripts-windows)には、再起動のたびにスクリプトの追加や変更を確認するとも書かれています。
+今回の環境では、ユーザーのサインインの後にも、そのユーザーに割り当てたスクリプトを受け取りました。
 同じドキュメントには、Windowsの「設定」からの同期でもIMEが問い合わせると書かれています。
 しかし、今回の環境では、同期しただけではスクリプトの変更は届かず、再起動してサインインした後に届きました。
 
@@ -355,9 +361,9 @@ ps -> intune
 
 | 設定 | 内容 |
 | --- | --- |
-| サインインしたユーザーの資格情報で実行する | 画面のデフォルトは`user`（サインインしたユーザー）。`system`はSYSTEMとして実行する。標準ユーザーは`HKLM`に書き込めないため、`system`にする |
-| 64ビットのPowerShellで実行する | 画面のデフォルトは32ビット。後述のとおり、書き込み先のキーが変わることがある |
-| 署名の確認を強制する | 画面のデフォルトは有効で、信頼された発行元の署名が必要になる。無効にすると、実行ポリシーが`bypass`になる |
+| サインインしたユーザーの資格情報で実行する | 画面のデフォルトは「はい」で、サインインしたユーザーとして実行する。「いいえ」にするとSYSTEMとして実行する。標準ユーザーは`HKLM`に書き込めないため、「いいえ」にする |
+| 64ビットのPowerShellで実行する | 画面のデフォルトは「いいえ」で、32ビットのPowerShellで実行する。32ビットでは、書き込み先のキーが変わることがある |
+| 署名の確認を強制する | 画面のデフォルトは「はい」で、信頼された発行元の署名が必要になる。今回の環境では、「いいえ」にするとPowerShellが`-executionPolicy bypass`で起動された |
 
 #### 32ビットと64ビットのPowerShell
 
@@ -396,7 +402,7 @@ ps.p64 -> reg.pol
 
 32ビットでは、`HKLM\SOFTWARE`の下に書いた値が`WOW6432Node`の下に振り替えられ、64ビットのアプリケーションからは見えません。
 一方で、`HKLM\SOFTWARE\Policies`は、[Registry Keys Affected by WOW64](https://learn.microsoft.com/en-us/windows/win32/winprog64/shared-registry-keys)で32ビットと64ビットで共有されるキーとされており、振り替えられませんでした。
-画面のデフォルトは32ビットのため、`HKLM\SOFTWARE`の下に書き込むスクリプトでは、64ビットに変える必要があります。
+画面のデフォルトは32ビットのため、`HKLM\SOFTWARE\Policies`のような共有されるキー以外で`HKLM\SOFTWARE`の下に書き込むスクリプトでは、64ビットに変える必要があります。
 
 [Add PowerShell Scripts to Windows Devices in Microsoft Intune](https://learn.microsoft.com/en-us/intune/device-management/tools/run-powershell-scripts-windows)の表には、既存のスクリプトを64ビットに変えた場合について「the script opens (it doesn't run)」と書かれています。
 しかし今回の環境では、設定だけを64ビットに変えるとポリシーのハッシュが変わり、再起動してサインインした後に64ビットで再実行されました。
@@ -409,21 +415,30 @@ x64のWindowsと、修復スクリプトでは試していません。
 ### 方法4：プラットフォームスクリプト
 
 プラットフォームスクリプトは、IMEが受け取ったときに一度だけ実行するPowerShellのスクリプトです。
+スクリプトは200 KB未満にする必要があり、30分でタイムアウトします。
 
 #### 一度成功したスクリプトは再実行されない
 
-IMEは、スクリプトを受け取るたびに、前回のスクリプトとハッシュを比べて実行するかどうかを決めているようです。
+[Add PowerShell Scripts to Windows Devices in Microsoft Intune](https://learn.microsoft.com/en-us/intune/device-management/tools/run-powershell-scripts-windows)によると、実行に成功したスクリプトは、スクリプトかポリシーが変わるまで再実行されません。
+失敗した場合は、続く3回の問い合わせで再実行されます。
+変わったかどうかは、今回のIMEのログを見る限り、スクリプトのハッシュで判断しているようです。
 
-```d2 pad="0" title="IMEはスクリプトを受け取ると、ハッシュが変わっていれば実行し、変わっていなければ前回の結果で判断する。前回成功していれば実行せず、失敗していれば3回まで再実行する"
-direction: right
-hash: "ハッシュが\n変わった？" {shape: diamond}
-last: "前回は\n成功した？" {shape: diamond}
-run: 実行する {shape: image; icon: /d2-icons/file-code.svg}
-skip: 実行しない {shape: image; icon: /d2-icons/file-code.svg}
-hash -> run: はい
-hash -> last: いいえ
-last -> skip: はい
-last -> run: "いいえ\n（3回まで）"
+```d2 title="Intuneはスクリプトを配布するだけで、実行するかどうかはWindowsデバイスのIMEが判断する。ハッシュが変わっていれば実行し、変わっていなければ、前回成功していれば実行せず、失敗していれば3回まで実行する"
+grid-rows: 2
+grid-gap: 40
+intune: Intune {
+  server: スクリプトを配布 {shape: image; icon: /d2-icons/server.svg}
+}
+device: "Windowsデバイス（IMEが判断）" {
+  direction: right
+  hash: "ハッシュが\n変わった？" {shape: diamond}
+  run: 実行する
+  skip: 実行しない
+  hash -> run: はい
+  hash -> run: "いいえ\n前回は失敗（3回まで）"
+  hash -> skip: "いいえ\n前回は成功"
+}
+intune.server -> device.hash
 ```
 
 今回の検証でも、スクリプトの内容を変えてアップロードし直すと、IMEのログに次のように記録され、スクリプトが再実行されました。
@@ -432,11 +447,9 @@ last -> run: "いいえ\n（3回まで）"
 [PowerShell] Policy id <スクリプトのID> for user <ユーザーのID> has different hash, reset download count. …
 ```
 
-コメントの1行を足しただけのスクリプトも、ハッシュが変わって再実行されました。
-そのため、コメントを直しただけでも、割り当て先のすべてのWindowsデバイスで再実行されます。
-反対に、内容を変えない限り、利用者がレジストリの値を書き換えても元に戻りません。
+コメントを1行足しただけでもハッシュが変わり、割り当て先のすべてのWindowsデバイスで再実行されました。
+反対に、内容を変えない限り、管理者などがレジストリの値を書き換えても元に戻りません。
 スクリプトは、何度実行しても同じ結果になるように書いておく必要があります。
-スクリプトは200 KB未満にする必要があり、30分でタイムアウトします。
 
 #### スクリプトを削除しても値は残る
 
@@ -452,18 +465,25 @@ IMEは自分の管理用の情報を片付けますが、スクリプトが書�
 
 ### 方法5：修復スクリプト
 
-修復スクリプト（Remediations）は、検出スクリプトと修復スクリプトの組です。
-プラットフォームスクリプトと異なり、指定した間隔で検出スクリプトを実行するため、書き換えられた値を次の検出で元に戻せます。
+修復スクリプト（Remediations）は、検出用と修復用の2つのスクリプトを組にして、指定した間隔で実行する機能です。
 
-```d2 title="修復スクリプトは指定した間隔で検出スクリプトを実行し、exit 1で終わったときだけ修復スクリプトを実行する"
-direction: right
-timer: "指定した間隔\n（1時間ごと、毎日など）" {shape: image; icon: /d2-icons/clock.svg}
-detect: 検出スクリプト {shape: image; icon: /d2-icons/file-code.svg}
-fix: 修復スクリプト {shape: image; icon: /d2-icons/file-cog.svg}
-none: 何もしない {shape: image; icon: /d2-icons/file-code.svg}
-timer -> detect
-detect -> fix: exit 1
-detect -> none: exit 0
+```d2 title="Intuneは検出と修復のスクリプトと実行の間隔を配布する。Windowsデバイスでは、IMEが指定した間隔で検出スクリプトを実行し、exit 1で終わったときだけ修復スクリプトを実行する"
+grid-rows: 2
+grid-gap: 40
+intune: Intune {
+  server: "スクリプトと\n実行の間隔を配布" {shape: image; icon: /d2-icons/server.svg}
+}
+device: "Windowsデバイス（IMEが実行）" {
+  direction: right
+  timer: "指定した間隔\n（1時間ごと、毎日など）" {shape: image; icon: /d2-icons/clock.svg}
+  detect: 検出スクリプト {shape: image; icon: /d2-icons/file-code.svg}
+  fix: 修復スクリプト
+  none: 何もしない
+  timer -> detect
+  detect -> fix: exit 1
+  detect -> none: exit 0
+}
+intune.server -> device.timer
 ```
 
 ほかの4つの方法は、配布した値がWindowsデバイスで書き換えられても元に戻しません。
@@ -480,8 +500,7 @@ detect -> none: exit 0
 - スクリプトのパッケージは200個まで
 - 間隔を短くするとWindowsデバイスの負荷が増えるため、急がないものは間隔を長くするよう勧められている
 
-使うには、利用者にWindows Enterprise E3、E5などのライセンスが必要です。
-今回の環境にはライセンスがないため、修復スクリプトの動きは確かめていません。
+今回の環境には必要なライセンスがないため、修復スクリプトの動きは確かめていません。
 
 ## 5つの方法の比較と選び方
 
@@ -495,15 +514,37 @@ detect -> none: exit 0
 | バージョンの更新 | Intuneに任せる | 新旧を並べると値まで消える場合がある | AppNameとFileUidを固定すれば値を保ったまま更新できる | スクリプトを書き換える | スクリプトを書き換える |
 | 配布をやめたときの値 | 削除される | 削除される | 削除される。取り込みは残る | 残る | 残る |
 | 書き換えられた値 | 同期しても戻らない | 同期しても戻らない | 同期しても戻らない | 戻らない | 次の検出で戻せる |
-| 結果の確認 | 設定ごとの状態 | 設定ごとの状態 | 行ごとの状態 | 成功か失敗かと出力 | 検出と修復の結果と出力 |
 | 必要なライセンスの例 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft 365 E3、E5など |
 
-選ぶ順番は、次のように考えるのがよいと思います。
+それぞれのメリットとデメリットをまとめると、次のとおりです。
+
+| 方法 | メリット | デメリット |
+| --- | --- | --- |
+| 設定カタログ | ADMXの用意がいらない。新しいポリシーへの対応をIntuneに任せられる | Intuneが対応しているアプリケーションの設定しか配布できない |
+| ADMXのインポート | 画面で設定を選べる。プロファイルを削除すると取り込みも消える | プレビュー。新旧のバージョンを並べると値が消えることがある。画面でバージョンを見分けられない |
+| カスタムプロファイル | AppNameとFileUidを固定すれば、値を保ったまま更新できる。インポートの制限を受けない | OMA-URIと値のXMLを手で書く。取り込んだADMXが残り続ける |
+| プラットフォームスクリプト | ADMXで書き込めない場所にも書ける。追加のライセンスがいらない | 一度成功すると再実行されない。配布をやめても値が残る |
+| 修復スクリプト | 指定した間隔で、書き換えられた値を元に戻せる | Windows Enterprise E3、E5などのライセンスが必要。配布をやめても値が残る |
+
+### お勧めの選び方
+
+個人的には、次の順番で選ぶのがよいと考えています。
 
 1. 配布したい設定が設定カタログにあれば、設定カタログを使う
-2. 設定カタログにない場合は、アプリケーションが配布しているADMXを使う。画面で選びたい場合はADMXのインポート、制限にあたる場合やバージョンの更新を安全に行いたい場合はカスタムプロファイル
+2. 設定カタログにないサードパーティのADMXは、カスタムプロファイルを使う
 3. ADMXで書き込めない場所や、ADMXが配布されていない設定は、プラットフォームスクリプトを使う
-4. 書き換えられた値や消えた値を正しい状態に保ちたい場合は、ライセンスがあれば修復スクリプトを使う。ほかの方法で配布した値のずれの検出と修復にも使える
+4. 書き換えられると困る値があり、ライセンスもあれば、修復スクリプトで値を保つ
+
+設定カタログにある設定なら、ADMXを用意する必要がなく、運用の手間が最も少ないと思います。
+
+サードパーティのADMXでカスタムプロファイルを勧めるのは、アプリケーションを使い続ける限り、ADMXのバージョンの更新が必ず起きるためです。
+ADMXのインポートは画面で設定を選べて手軽です。
+しかし、プレビューの機能で、今回の検証では新旧のバージョンを切り替えるときに値まで消えました。
+カスタムプロファイルはOMA-URIを手で書く手間がかかるものの、AppNameとFileUidを固定すれば、ADMXの中身を差し替えるだけで値を保ったまま更新できます。
+設定が少なく、バージョンの更新もほとんどないアプリケーションであれば、ADMXのインポートでもよいと思います。
+
+スクリプトは、値の削除や再実行をすべて自分で考える必要があるため、ADMXで書き込めない場所に限って使うのがよいと考えています。
+使う場合は、何度実行しても同じ結果になり、配布をやめた値を消す処理も含めたスクリプトにしておく必要があります。
 
 ## 終わりに
 
