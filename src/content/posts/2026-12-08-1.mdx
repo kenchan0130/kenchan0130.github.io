@@ -37,24 +37,23 @@ Microsoft Intune（以下、Intune）では、設定カタログやスクリプ�
 
 ## Intuneでレジストリに値を配布する方法
 
+Intuneでレジストリに値を配布する主な方法は、次の5つです。
+
+| 方法 | 概要 |
+| --- | --- |
+| 設定カタログ | Intuneに組み込まれた設定から選んで配布する |
+| ADMXのインポート | アップロードしたADMXの設定を、画面で選んで配布する |
+| カスタムプロファイル（OMA-URI） | ADMXの取り込みと値の設定を、OMA-URIで書いて配布する |
+| プラットフォームスクリプト | PowerShellのスクリプトを配布し、一度実行する |
+| 修復スクリプト | 検出と修復のスクリプトを配布し、指定した間隔で実行する |
+
 5つの方法は、Windowsデバイスで値を書き込むしくみによって、2つに分かれます。
 
-- 構成プロファイルとして配布し、Windowsに組み込まれたPolicy CSPが値を書き込む
-- PowerShellのスクリプトを配布し、Intune管理拡張機能（IME: Intune Management Extension）の実行したスクリプトで値を書き込む
+- 設定カタログ、ADMXのインポート、カスタムプロファイルは、構成プロファイルとして配布し、Windowsに組み込まれたPolicy CSPが値を書き込む
+- プラットフォームスクリプトと修復スクリプトは、PowerShellのスクリプトを配布し、Intune管理拡張機能（IME: Intune Management Extension）の実行したスクリプトで値を書き込む
 
 Policy CSPは、WindowsのMDMクライアント（IntuneなどのMDMから設定を受け取る機能）が受け取った設定を、レジストリに書き込む部品です。
 IMEは、Windowsデバイスに自動でインストールされるIntuneのエージェントです。
-
-| 方法 | 値を書き込むしくみ | 書き込める場所 | 配布をやめたときの値 | 必要なライセンスの例 |
-| --- | --- | --- | --- | --- |
-| 設定カタログ | 構成プロファイル（Policy CSP） | Intuneが対応している設定 | 削除される | Microsoft Intune Plan 1[^intune-license] |
-| ADMXのインポート | 構成プロファイル（Policy CSP） | アップロードしたADMXの設定 | 削除される | Microsoft Intune Plan 1 |
-| カスタムプロファイル（OMA-URI） | 構成プロファイル（Policy CSP） | 取り込んだADMXの設定 | 削除される | Microsoft Intune Plan 1 |
-| プラットフォームスクリプト | スクリプト（IME） | 任意 | 残る | Microsoft Intune Plan 1 |
-| 修復スクリプト | スクリプト（IME） | 任意 | 残る | Microsoft 365 E3、E5など[^remediations-license] |
-
-[^intune-license]: Microsoft Intune Plan 1は、Microsoft 365 Business Premium、E3、E5などに含まれます。
-[^remediations-license]: Windows Enterprise E3、E5（Microsoft 365 F3、E3、E5に含まれる）、Windows Education A3、A5、Windows Virtual Desktop Access（VDA）のいずれかが必要です。Microsoft 365 Business Premiumには含まれません。
 
 2つのしくみは、次のように別の経路で設定を受け取ります。
 
@@ -509,9 +508,15 @@ intune.server -> device.timer
 | 観点 | 設定カタログ | ADMXのインポート | カスタムプロファイル | プラットフォームスクリプト | 修復スクリプト |
 | --- | --- | --- | --- | --- | --- |
 | 機能の状態 | 一般提供 | プレビュー | 一般提供 | 一般提供 | 一般提供 |
+| 書き込める場所 | Intuneが対応している設定 | アップロードしたADMXの設定 | 取り込んだADMXの設定 | 任意 | 任意 |
 | 設定のしかた | 画面で選ぶ | 画面で選ぶ | OMA-URIと値のXMLを手で書く | スクリプトを書く | 検出と修復のスクリプトを書く |
 | バージョンの更新 | Intuneに任せる | 新旧を並べると値まで消える場合がある | AppNameとFileUidを固定すれば値を保ったまま更新できる | スクリプトを書き換える | スクリプトを書き換える |
+| 配布をやめたときの値 | 削除される | 削除される | 削除される。取り込みは残る | 残る | 残る |
 | 書き換えられた値 | 同期しても戻らない | 同期しても戻らない | 同期しても戻らない | 戻らない | 次の検出で戻せる |
+| 必要なライセンスの例 | Microsoft Intune Plan 1[^intune-license] | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft 365 E3、E5など[^remediations-license] |
+
+[^intune-license]: Microsoft Intune Plan 1は、Microsoft 365 Business Premium、E3、E5などに含まれます。
+[^remediations-license]: Windows Enterprise E3、E5（Microsoft 365 F3、E3、E5に含まれる）、Windows Education A3、A5、Windows Virtual Desktop Access（VDA）のいずれかが必要です。Microsoft 365 Business Premiumには含まれません。
 
 それぞれのメリットとデメリットをまとめると、次のとおりです。
 
