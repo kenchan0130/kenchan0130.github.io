@@ -1,6 +1,7 @@
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
+import sharp from "sharp";
 import { isPublicPost } from "../src/lib/publication.ts";
 
 const root = process.cwd();
@@ -98,6 +99,79 @@ for (const slug of ["default", ...publishedSlugs]) {
     await access(path.join(distDirectory, "og", `${slug}.png`));
   } catch {
     errors.push(`OGPが生成されていません: ${slug}`);
+  }
+}
+
+// OGP画像のレイアウトは`src/lib/og.ts`に合わせる。1200x630の画像に、左右72px・上下64pxの余白を取り、
+// 右下の余白の内側に72pxのロゴを置いている。
+const ogBackground = [0x0d, 0x11, 0x17];
+const ogPadding = { x: 72, y: 64 };
+const ogLogoSize = 72;
+const expectedLogo = await sharp(path.join("public", "assets", "icons", "logo.png"))
+  .resize(ogLogoSize, ogLogoSize)
+  .flatten({ background: "#0d1117" })
+  .removeAlpha()
+  .raw()
+  .toBuffer();
+
+for (const slug of ["default", ...publishedSlugs]) {
+  const file = path.join(distDirectory, "og", `${slug}.png`);
+  let image;
+  try {
+    image = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  } catch {
+    continue;
+  }
+  const { data, info } = image;
+  if (info.width !== 1200 || info.height !== 630) {
+    errors.push(
+      `OGPの画像の大きさが1200x630ではありません: ${slug}（${info.width}x${info.height}）`,
+    );
+    continue;
+  }
+  const difference = (x, y, color) => {
+    const offset = (y * info.width + x) * 3;
+    return (
+      Math.abs(data[offset] - color[0]) +
+      Math.abs(data[offset + 1] - color[1]) +
+      Math.abs(data[offset + 2] - color[2])
+    );
+  };
+
+  // 余白に何か描かれていれば、要素が画像の外へはみ出している。
+  let overflowPixels = 0;
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      const inside =
+        x >= ogPadding.x &&
+        x < info.width - ogPadding.x &&
+        y >= ogPadding.y &&
+        y < info.height - ogPadding.y;
+      if (!inside && difference(x, y, ogBackground) > 12) {
+        overflowPixels += 1;
+      }
+    }
+  }
+  if (overflowPixels > 0) {
+    errors.push(`OGPの余白に描画がはみ出しています: ${slug}（${overflowPixels}px）`);
+  }
+
+  // ロゴを縮小した画像と、右下のロゴの位置の画素を比べる。縮小の方法の違いで差がわずかに出るため、平均で判定する。
+  const logoLeft = info.width - ogPadding.x - ogLogoSize;
+  const logoTop = info.height - ogPadding.y - ogLogoSize;
+  let logoDifference = 0;
+  for (let y = 0; y < ogLogoSize; y += 1) {
+    for (let x = 0; x < ogLogoSize; x += 1) {
+      const offset = (y * ogLogoSize + x) * 3;
+      logoDifference += difference(logoLeft + x, logoTop + y, [
+        expectedLogo[offset],
+        expectedLogo[offset + 1],
+        expectedLogo[offset + 2],
+      ]);
+    }
+  }
+  if (logoDifference / (ogLogoSize * ogLogoSize * 3) > 10) {
+    errors.push(`OGPの右下にロゴが表示されていません: ${slug}`);
   }
 }
 

@@ -56,11 +56,23 @@ export async function createOgImage({ title, category = "Blog", date = "" }: OgO
       </div>
     </div>
   `);
+  // フォントにない文字は、satoriがloadAdditionalAssetで代わりのフォントを求めたうえで描画を省く。
+  // 文字が欠けた画像を公開しないよう、求められた文字を集めてビルドを失敗させる。
+  const missingSegments: string[] = [];
   const svg = await satori(markup as never, {
     width: 1200,
     height: 630,
     fonts,
+    loadAdditionalAsset: async (_languageCode: string, segment: string) => {
+      missingSegments.push(segment);
+      return [];
+    },
   });
+  if (missingSegments.length > 0) {
+    throw new Error(
+      `OGP画像のフォントにない文字があります: ${[...new Set(missingSegments)].join(", ")}（${title}）`,
+    );
+  }
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
 }
 
