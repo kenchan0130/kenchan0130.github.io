@@ -353,7 +353,7 @@ Intuneでは、設定カタログのプロファイルで「構成の更新」�
 
 ![Intune管理センターで設定カタログのプロファイルを開き、構成の更新のカテゴリで構成の更新を有効、ケイデンスを更新するを30にした状態](../../assets/posts/2026-12-08-1/config-refresh.png)
 
-[^config-refresh]: [DMClient CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefresh)の`Device/Provider/{ProviderID}/ConfigRefresh`の説明によります。Windows 11 21H2はKB5035854以降、22H2はKB5034848以降で使えます。
+[^config-refresh]: [Config Refresh](https://learn.microsoft.com/en-us/windows/security/operating-system-security/device-management/config-refresh)を参照してください。オフラインでも動くことと、使えるWindowsのバージョン（Windows 11 21H2はKB5035854以降、22H2はKB5034848以降）は、[DMClient CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefresh)に書かれています。
 
 Config Refreshが適用し直すのはMDMのポリシーのため、スクリプトで書き込んだ値は対象になりません。
 
@@ -594,6 +594,8 @@ Policy CSPを使う3つの方法は、配布をやめると値が削除され、
 
 - [Import custom and third-party partner ADMX templates in Microsoft Intune](https://learn.microsoft.com/en-us/intune/device-configuration/settings-catalog/import-custom-admx-templates)
 - [Win32 and Desktop Bridge app ADMX policy Ingestion](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration)
+- [Config Refresh](https://learn.microsoft.com/en-us/windows/security/operating-system-security/device-management/config-refresh)
+- [DMClient CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp)
 - [Registry Keys Affected by WOW64](https://learn.microsoft.com/en-us/windows/win32/winprog64/shared-registry-keys)
 - [Understand Microsoft Intune Management Extension](https://learn.microsoft.com/en-us/intune/device-management/tools/management-extension-windows)
 - [Add PowerShell Scripts to Windows Devices in Microsoft Intune](https://learn.microsoft.com/en-us/intune/device-management/tools/run-powershell-scripts-windows)
