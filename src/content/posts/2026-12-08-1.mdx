@@ -437,7 +437,7 @@ device: "Windowsデバイス（IMEが判断）" {
   hash -> run: "いいえ\n前回は失敗（3回まで）"
   hash -> skip: "いいえ\n前回は成功"
 }
-intune.server -> device.hash
+intune -> device
 ```
 
 今回の検証でも、スクリプトの内容を変えてアップロードし直すと、IMEのログに次のように記録され、スクリプトが再実行されました。
@@ -482,7 +482,7 @@ device: "Windowsデバイス（IMEが実行）" {
   detect -> fix: exit 1
   detect -> none: exit 0
 }
-intune.server -> device.timer
+intune -> device
 ```
 
 ほかの4つの方法は、配布した値がWindowsデバイスで書き換えられても元に戻しません。
@@ -507,13 +507,13 @@ intune.server -> device.timer
 
 | 観点 | 設定カタログ | ADMXのインポート | カスタムプロファイル | プラットフォームスクリプト | 修復スクリプト |
 | --- | --- | --- | --- | --- | --- |
-| 機能の状態 | 一般提供 | プレビュー | 一般提供 | 一般提供 | 一般提供 |
+| 提供状況 | 一般提供 | プレビュー | 一般提供 | 一般提供 | 一般提供 |
 | 書き込める場所 | Intuneが対応している設定 | アップロードしたADMXの設定 | 取り込んだADMXの設定 | 任意 | 任意 |
 | 設定のしかた | 画面で選ぶ | 画面で選ぶ | OMA-URIと値のXMLを手で書く | スクリプトを書く | 検出と修復のスクリプトを書く |
-| バージョンの更新 | Intuneに任せる | 新旧を並べると値まで消える場合がある | AppNameとFileUidを固定すれば値を保ったまま更新できる | スクリプトを書き換える | スクリプトを書き換える |
+| ADMXやスクリプトの更新 | Intuneに任せる | 新旧を並べると値まで消える場合がある | AppNameとFileUidを固定すれば値を保ったまま更新できる | スクリプトを書き換える | スクリプトを書き換える |
 | 配布をやめたときの値 | 削除される | 削除される | 削除される。取り込みは残る | 残る | 残る |
 | 書き換えられた値 | 同期しても戻らない | 同期しても戻らない | 同期しても戻らない | 戻らない | 次の検出で戻せる |
-| 必要なライセンスの例 | Microsoft Intune Plan 1[^intune-license] | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft 365 E3、E5など[^remediations-license] |
+| ライセンスの例 | Microsoft Intune Plan 1[^intune-license] | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft 365 E3、E5など[^remediations-license] |
 
 [^intune-license]: Microsoft Intune Plan 1は、Microsoft 365 Business Premium、E3、E5などに含まれます。
 [^remediations-license]: Windows Enterprise E3、E5（Microsoft 365 F3、E3、E5に含まれる）、Windows Education A3、A5、Windows Virtual Desktop Access（VDA）のいずれかが必要です。Microsoft 365 Business Premiumには含まれません。
