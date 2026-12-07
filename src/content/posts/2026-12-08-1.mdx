@@ -36,7 +36,7 @@ Microsoft Intune（以下、Intune）では、設定カタログやスクリプ�
 [^windows-business]: Microsoft 365 Business Premiumのライセンスにより、今回の環境ではWindows 11 Businessと表示されます。
 [^zoom-admx]: Zoomのサポート記事[Mass-deploying with Group Policy Objects](https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0065466)から、バージョンごとのZIPファイルとしてダウンロードできます。
 
-## Intuneでレジストリに値を配布する方法
+## 5つの方法と値を書き込むしくみ
 
 Intuneでレジストリに値を配布する主な方法は、次の5つです。
 
@@ -102,7 +102,7 @@ Policy CSPは、ポリシーが外されると、そのポリシーで書き込�
 プラットフォームスクリプトと修復スクリプトでは、IMEが受け取ったPowerShellのスクリプトがレジストリに直接書き込みます。
 スクリプトは配布をやめても値を元に戻さないため、入れ墨への対策は自分で用意する必要があります。
 
-## 方法ごとの注意点
+## プロファイルで配布する3つの方法
 
 ### 方法1：設定カタログ
 
@@ -314,7 +314,9 @@ AppNameを`ZoomFv`として、FileUidを`ZoomMeetings_HKLM_6_6`と`ZoomMeetings_
 ポリシーの削除イベント（819）は記録されず、値も3つとも残りました。
 ADMXのインポートと異なり値は消えませんでしたが、外した行の取り込みは残り続け、このエラーはその後の同期のたびに記録されます。
 
-### ADMXで書き込めないレジストリ
+### 3つの方法に共通する制限と値の戻し方
+
+#### 方法2と方法3では書き込めないレジストリがある
 
 ADMXのインポートとカスタムプロファイルでADMXを取り込む場合は、書き込める場所に制限があります。
 [Win32 and Desktop Bridge app ADMX policy Ingestion](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration)によると、取り込んだADMXのポリシーは、次のキーの配下に書き込めません。
@@ -331,7 +333,33 @@ ADMXのインポートとカスタムプロファイルでADMXを取り込む場
 同じドキュメントには、取り込んだADMXで設定できない場合は、PowerShellのスクリプトなどでレジストリに直接書き込むよう書かれています。
 設定カタログにもない設定で、書き込み先がこの制限にあたる場合は、プラットフォームスクリプトか修復スクリプトを使うのが安全だと思います。
 
-### IMEがスクリプトを実行するしくみ
+#### 書き換えられた値はConfig Refreshで戻せる
+
+Policy CSPで書き込んだ値は、Windowsデバイスで管理者などが書き換えると、同期しても戻りませんでした。
+書き換えられた値を戻すには、Windows 11のConfig Refreshを使えます。
+
+Config Refreshは、Windowsデバイスに保存されているMDMのポリシーを、指定した間隔で適用し直す機能です[^config-refresh]。
+Intuneへは問い合わせないため、オフラインのときも動きます。
+今回の環境でも、3つの方法で配布した値を書き換えると、同期しなくても次のConfig Refreshで元の値に戻りました。
+`Microsoft-Windows-DeviceManagement-Enterprise-Diagnostics-Provider/Operational`のログには、Config Refreshの開始（4200）と完了（4202）のイベントが記録されました。
+
+Config Refreshは、デフォルトでは無効です。
+Intuneでは、設定カタログのプロファイルで「構成の更新」（Config Refresh）のカテゴリにある次の2つを設定し、Windowsデバイスに割り当てると有効になります。
+
+| CSPのノード | 設定内容 |
+| --- | --- |
+| [ConfigRefresh/Enabled](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefreshenabled) | 「構成の更新」を「有効」にする |
+| [ConfigRefresh/Cadence](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefreshcadence) | 「ケイデンスを更新する」に実行の間隔を分で指定する。30から1,440まで指定でき、デフォルトは90 |
+
+![Intune管理センターで設定カタログのプロファイルを開き、構成の更新のカテゴリで構成の更新を有効、ケイデンスを更新するを30にした状態](../../assets/posts/2026-12-08-1/config-refresh.png)
+
+[^config-refresh]: [DMClient CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefresh)の`Device/Provider/{ProviderID}/ConfigRefresh`の説明によります。Windows 11 21H2はKB5035854以降、22H2はKB5034848以降で使えます。
+
+Config Refreshが適用し直すのはMDMのポリシーのため、スクリプトで書き込んだ値は対象になりません。
+
+## スクリプトで配布する2つの方法
+
+### 2つの方法に共通する実行のしくみ
 
 IMEはMDMクライアントとは別にIntuneへ問い合わせて、割り当てられたスクリプトの追加や変更を受け取ります。
 IMEはWindowsのサービス（`IntuneManagementExtension`）としてSYSTEMで動きます。
@@ -486,12 +514,12 @@ device: "Windowsデバイス（IMEが実行）" {
 intune -> device
 ```
 
-ほかの4つの方法は、配布した値がWindowsデバイスで書き換えられても元に戻しません。
-今回の検証でも、Policy CSPを使う3つの方法で設定した値を管理者が書き換えると、同期しても戻りませんでした。
-管理者による変更だけでなく、ほかのソフトウェアやWindowsの更新で値が変わったり消えたりすることもあり、その場合も元に戻りません。
+プラットフォームスクリプトは、配布した値がWindowsデバイスで書き換えられても元に戻しません。
+Policy CSPを使う3つの方法も、同期しただけでは戻らず、戻すには[Config Refresh](#書き換えられた値はconfig-refreshで戻せる)を有効にする必要があります。
+値は、管理者による変更だけでなく、ほかのソフトウェアやWindowsの更新で変わったり消えたりすることもあります。
 
 修復スクリプトなら、検出スクリプトでレジストリの値を確かめ、期待した状態と異なれば修復スクリプトで書き直せます。
-検出の対象はスクリプトで決めるので、プラットフォームスクリプトで書き込んだ値に限らず、ほかの方法で配布した値のずれ（ドリフト）も、次の検出で正しい状態に戻せます。
+検出の対象はスクリプトで決めるので、プラットフォームスクリプトで書き込んだ値に限らず、ほかの方法で配布した値のずれも、次の検出で正しい状態に戻せます。
 
 [Use Remediations to Detect and Fix Support Issues](https://learn.microsoft.com/en-us/intune/device-management/tools/deploy-remediations)によると、ほかにも次の特徴があります。
 
@@ -512,8 +540,8 @@ intune -> device
 | 書き込める場所 | Intuneが対応している設定 | アップロードしたADMXの設定 | 取り込んだADMXの設定 | 任意 | 任意 |
 | 設定のしかた | 画面で選ぶ | 画面で選ぶ | OMA-URIと値のXMLを手で書く | スクリプトを書く | 検出と修復のスクリプトを書く |
 | ADMXやスクリプトの更新 | Intuneに任せる | 新旧を並べると値まで消える場合がある | AppNameとFileUidを固定すれば値を保ったまま更新できる | スクリプトを書き換える | スクリプトを書き換える |
-| 配布をやめたときの値 | 削除される | 削除される | 削除される。取り込みは残る | 残る | 残る |
-| 書き換えられた値 | 同期しても戻らない | 同期しても戻らない | 同期しても戻らない | 戻らない | 次の検出で戻せる |
+| 配布をやめたときの値 | 削除される | 削除される | 削除される。取り込んだADMXはWindowsデバイスに残る | 残る | 残る |
+| 書き換えられた値 | Config Refreshで戻せる | Config Refreshで戻せる | Config Refreshで戻せる | 戻らない | 次の検出で戻せる |
 | ライセンスの例 | Microsoft Intune Plan 1[^intune-license] | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft Intune Plan 1 | Microsoft 365 E3、E5など[^remediations-license] |
 
 [^intune-license]: Microsoft Intune Plan 1はMicrosoft 365 Business Premium、E3、E5などに含まれます。
@@ -539,33 +567,28 @@ Intune管理センターの画面でプロファイルやスクリプトを管�
 1. 配布したい設定が設定カタログにあれば、設定カタログを使う
 2. 設定カタログにないサードパーティのADMXは、カスタムプロファイルを使う
 3. ADMXで書き込めない場所や、ADMXが配布されていない設定は、プラットフォームスクリプトを使う
-4. 書き換えられると困る値があり、ライセンスもあれば、修復スクリプトで値を保つ
+4. 書き換えられると困る値は、Config Refreshか、ライセンスがあれば修復スクリプトで保つ
 
 設定カタログにある設定なら、ADMXを用意する必要がなく、運用の手間が最も少ないと思います。
 
 サードパーティのADMXでカスタムプロファイルを選ぶのは、アプリケーションを使い続ける限り、ADMXのバージョンの更新がいずれ必要になるためです。
-ADMXのインポートは画面で設定を選べて手軽です。
-しかし、複数のバージョンを並べて管理するのが難しく、今回の検証では新旧のバージョンを切り替えるときに値まで消えました。
+ADMXのインポートは画面で設定を選べて手軽ですが、複数のバージョンを並べて管理するのが難しく、今回の検証では新旧のバージョンを切り替えるときに値まで消えました。
 また、2022年8月に公開プレビューとして追加されてから、執筆時点でもプレビューのままです。
+
 カスタムプロファイルはOMA-URIを手で書く手間がかかるものの、AppNameとFileUidを固定すれば、ADMXの中身を差し替えるだけで値を保ったまま更新できます。
-設定が少なく、バージョンの更新もほとんどないアプリケーションや、ADMXが350,000バイトを超える場合は、ADMXのインポートでもよいと思います。
+
+ただし、設定が少なくバージョンの更新もほとんどないアプリケーションや、ADMXが350,000バイトを超える場合は、ADMXのインポートでもよいと思います。
 
 スクリプトは値の削除や再実行をすべて自分で考える必要があるため、ADMXでは配布できない設定に限って使うのがよいと考えています。
 使う場合は何度実行しても同じ結果になり、配布をやめた値を消す処理も含めたスクリプトにしておく必要があります。
 
 ## 終わりに
 
-今回はIntuneでレジストリに値を配布する5つの方法を比べました。
+今回は、Intuneでレジストリに値を配布する5つの方法を比べました。
 
-設定カタログ、ADMXのインポート、カスタムプロファイルは、Policy CSPが値を書き込み、配布をやめると値が削除されます。
-ただし、ADMXのインポートで新旧のバージョンを並べると、古いバージョンのポリシーの削除で、新しいバージョンの値まで消えることがありました。
-カスタムプロファイルなら、AppNameとFileUidを固定して中身だけを差し替えると、値を保ったまま更新できました。
-
-また、どの方法で配布した値もWindowsデバイスで書き換えられると元に戻りません。
-値のずれを正しい状態に戻すには、修復スクリプトで定期的に確かめて書き直す必要があります。
-
-ADMXで書き込めない場所はプラットフォームスクリプトや修復スクリプトで書き込めます。
-ただし、値の削除や、書き換えられた値を戻す処理は、自分で用意する必要があります。
+Policy CSPを使う3つの方法は、配布をやめると値が削除され、Config Refreshを有効にすれば書き換えられた値も戻ります。
+ただし、ADMXのインポートで新旧のバージョンを並べると、新しいバージョンの値まで消えることがありました。
+スクリプトはADMXで書き込めない場所にも書き込めますが、値の削除や、書き換えられた値を戻す処理は自分で用意する必要があります。
 
 ## 参考資料
 
