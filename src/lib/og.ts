@@ -44,7 +44,7 @@ export async function createOgImage({ title, category = "Blog", date = "" }: OgO
   ];
   const logo = await getLogo();
   const markup = html(`
-    <div style="height:100%;width:100%;display:flex;flex-direction:column;justify-content:space-between;background:#0d1117;color:#f0f6fc;padding:64px 72px;font-family:Noto Sans JP">
+    <div style="box-sizing:border-box;height:100%;width:100%;display:flex;flex-direction:column;justify-content:space-between;background:#0d1117;color:#f0f6fc;padding:64px 72px;font-family:Noto Sans JP">
       <div style="display:flex;align-items:center;gap:16px;color:#79c0ff;font-size:26px">
         <span style="display:flex;border:1px solid #3d444d;border-radius:999px;padding:7px 18px">${escapeHtml(category)}</span>
         <span style="display:flex;color:#9198a1">${escapeHtml(date)}</span>
