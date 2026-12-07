@@ -4,7 +4,7 @@ import path from "node:path";
 import satori from "satori";
 import { html } from "satori-html";
 import sharp from "sharp";
-import { CACHE_DIR } from "../config/build";
+import { CACHE_DIR } from "../config/build.ts";
 
 let fontPromise: Promise<ArrayBuffer> | undefined;
 let logoPromise: Promise<string> | undefined;
@@ -44,7 +44,7 @@ export async function createOgImage({ title, category = "Blog", date = "" }: OgO
   ];
   const logo = await getLogo();
   const markup = html(`
-    <div style="height:100%;width:100%;display:flex;flex-direction:column;justify-content:space-between;background:#0d1117;color:#f0f6fc;padding:64px 72px;font-family:Noto Sans JP">
+    <div style="box-sizing:border-box;height:100%;width:100%;display:flex;flex-direction:column;justify-content:space-between;background:#0d1117;color:#f0f6fc;padding:64px 72px;font-family:Noto Sans JP">
       <div style="display:flex;align-items:center;gap:16px;color:#79c0ff;font-size:26px">
         <span style="display:flex;border:1px solid #3d444d;border-radius:999px;padding:7px 18px">${escapeHtml(category)}</span>
         <span style="display:flex;color:#9198a1">${escapeHtml(date)}</span>
@@ -56,11 +56,23 @@ export async function createOgImage({ title, category = "Blog", date = "" }: OgO
       </div>
     </div>
   `);
+  // フォントにない文字は、satoriがloadAdditionalAssetで代わりのフォントを求めたうえで描画を省く。
+  // 文字が欠けた画像を公開しないよう、求められた文字を集めてビルドを失敗させる。
+  const missingSegments: string[] = [];
   const svg = await satori(markup as never, {
     width: 1200,
     height: 630,
     fonts,
+    loadAdditionalAsset: async (_languageCode: string, segment: string) => {
+      missingSegments.push(segment);
+      return [];
+    },
   });
+  if (missingSegments.length > 0) {
+    throw new Error(
+      `OGP画像のフォントにない文字があります: ${[...new Set(missingSegments)].join(", ")}（${title}）`,
+    );
+  }
   return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
 }
 

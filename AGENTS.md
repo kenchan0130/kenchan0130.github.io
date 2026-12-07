@@ -47,6 +47,7 @@
   - Astro・TypeScript確認: `pnpm check`
   - 本番ビルド: `pnpm build`
   - 生成物確認: `pnpm verify:build`
+  - ユニットテスト: `pnpm test:unit`（`tests/unit`をNode.jsのテストランナーで実行する）
   - E2E・アクセシビリティ: `pnpm test:e2e`
   - 全体確認: `pnpm test`
 - `pnpm lint` はコンテンツ検証と全記事のtextlintを含むため、CIで同じ検証を重複実行しない
@@ -103,6 +104,7 @@
 - 記事変更: `pnpm lint`、`natural-japanese`スキルの`lint.py`（後述の「文章推敲スキル」を参照）
 - Astro・TypeScript変更: `pnpm lint`、`pnpm check`
 - レイアウト・生成HTML変更: `pnpm build`、`pnpm verify:build`
+- OGP画像の生成（`src/lib/og.ts`）の変更: `pnpm test:unit`
 - UI・操作変更: `pnpm test:e2e`
 - GitHub Actions変更: `actionlint .github/workflows/*.yml`
 - 本番限定の分岐は、開発サーバーだけで検証せず、本番ビルドとpreviewまたは生成HTMLで確認する
@@ -113,7 +115,7 @@
 ## CIとGitHub Pages
 
 - CIは `quality` と `build-test` を並列実行する
-  - `quality`: audit、format、lint、型チェック
+  - `quality`: audit、format、lint、型チェック、ユニットテスト
   - `build-test`: build、生成物検証、Playwright
   - `build-test` のPlaywrightは、`PLAYWRIGHT_CHROMIUM_CHANNEL=chrome` でランナーにプリインストールされたGoogle Chromeを使い、ブラウザをインストールしない。Chromeのバージョンはランナーイメージの更新で変わるため、ブラウザの更新が原因と思われる失敗はローカルの既定のブラウザ（指定なし）でも再現するか確認する
 - `deploy` は `quality` と `build-test` の両方に依存させる
