@@ -40,11 +40,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Format, lint, and type-check
+      - name: Format, lint, type-check, and unit test
         run: |
           pnpm format:check
           pnpm lint
           pnpm check
+          pnpm test:unit
 
   build-test:
     runs-on: ubuntu-latest

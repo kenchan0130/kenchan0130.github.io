@@ -4,7 +4,7 @@ import path from "node:path";
 import satori from "satori";
 import { html } from "satori-html";
 import sharp from "sharp";
-import { CACHE_DIR } from "../config/build";
+import { CACHE_DIR } from "../config/build.ts";
 
 let fontPromise: Promise<ArrayBuffer> | undefined;
 let logoPromise: Promise<string> | undefined;

@@ -22,8 +22,9 @@
     "verify:migration": "node scripts/verify-migration.mjs",
     "verify:build": "node scripts/verify-generated-output.mjs",
     "refresh:link-cards": "node scripts/refresh-link-cards.mjs",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
     "test:e2e": "playwright test",
-    "test": "pnpm format:check && pnpm lint && pnpm check && pnpm build && pnpm verify:build && pnpm test:e2e",
+    "test": "pnpm format:check && pnpm lint && pnpm check && pnpm test:unit && pnpm build && pnpm verify:build && pnpm test:e2e",
     "audit": "pnpm audit --audit-level high"
   },
   "dependencies": {
