@@ -314,9 +314,7 @@ AppNameを`ZoomFv`として、FileUidを`ZoomMeetings_HKLM_6_6`と`ZoomMeetings_
 ポリシーの削除イベント（819）は記録されず、値も3つとも残りました。
 ADMXのインポートと異なり値は消えませんでしたが、外した行の取り込みは残り続け、このエラーはその後の同期のたびに記録されます。
 
-### 3つの方法に共通する制限と値の戻し方
-
-#### 方法2と方法3では書き込めないレジストリがある
+### 方法2と方法3に共通する書き込めないレジストリ
 
 ADMXのインポートとカスタムプロファイルでADMXを取り込む場合は、書き込める場所に制限があります。
 [Win32 and Desktop Bridge app ADMX policy Ingestion](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration)によると、取り込んだADMXのポリシーは、次のキーの配下に書き込めません。
@@ -333,7 +331,7 @@ ADMXのインポートとカスタムプロファイルでADMXを取り込む場
 同じドキュメントには、取り込んだADMXで設定できない場合は、PowerShellのスクリプトなどでレジストリに直接書き込むよう書かれています。
 設定カタログにもない設定で、書き込み先がこの制限にあたる場合は、プラットフォームスクリプトか修復スクリプトを使うのが安全だと思います。
 
-#### 書き換えられた値はConfig Refreshで戻せる
+### 3つの方法に共通する値の戻し方：Config Refresh
 
 Policy CSPで書き込んだ値は、Windowsデバイスで管理者などが書き換えると、同期しても戻りませんでした。
 書き換えられた値を戻すには、Windows 11のConfig Refreshを使えます。
@@ -515,7 +513,7 @@ intune -> device
 ```
 
 プラットフォームスクリプトは、配布した値がWindowsデバイスで書き換えられても元に戻しません。
-Policy CSPを使う3つの方法も、同期しただけでは戻らず、戻すには[Config Refresh](#書き換えられた値はconfig-refreshで戻せる)を有効にする必要があります。
+Policy CSPを使う3つの方法も、同期しただけでは戻らず、戻すには[Config Refresh](#3つの方法に共通する値の戻し方config-refresh)を有効にする必要があります。
 値は管理者による変更だけでなく、ほかのソフトウェアやWindowsの更新で変わったり消えたりすることもあります。
 
 修復スクリプトなら、検出スクリプトでレジストリの値を確かめ、期待した状態と異なれば修復スクリプトで書き直せます。
