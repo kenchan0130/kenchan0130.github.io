@@ -349,6 +349,15 @@ Intuneでは、設定カタログのプロファイルで「構成の更新」�
 | [ConfigRefresh/Enabled](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefreshenabled) | 「構成の更新」を「有効」にする |
 | [ConfigRefresh/Cadence](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefreshcadence) | 「ケイデンスを更新する」に実行の間隔を分で指定する。30から1,440まで指定でき、デフォルトは90 |
 
+Intune管理センターでは、次の手順でプロファイルを作成します。
+
+1. 「デバイス」の「構成」を開き、「作成」から「新しいポリシー」を選ぶ
+2. 「プラットフォーム」に「Windows 10 以降」、「プロファイルの種類」に「設定カタログ」を選び、「作成」を選ぶ
+3. 「基本情報」でプロファイルの名前を入力する
+4. 「構成設定」で「設定の追加」を選び、設定ピッカーで「Config Refresh」と検索する。日本語の「構成の更新」では検索結果に出ない
+5. 「構成の更新」のカテゴリを選び、「ケイデンスを更新する」と「構成の更新」の2つを追加する
+6. 表のとおりに値を設定し、「割り当て」でWindowsデバイスのグループを指定して作成する
+
 ![Intune管理センターで設定カタログのプロファイルを開き、構成の更新のカテゴリで構成の更新を有効、ケイデンスを更新するを30にした状態](../../assets/posts/2026-12-08-1/config-refresh.png)
 
 [^config-refresh]: [Config Refresh](https://learn.microsoft.com/en-us/windows/security/operating-system-security/device-management/config-refresh)を参照してください。オフラインでも動くことと、使えるWindowsのバージョン（Windows 11 21H2はKB5035854以降、22H2はKB5034848以降）は、[DMClient CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/dmclient-csp#deviceproviderprovideridconfigrefresh)に書かれています。
