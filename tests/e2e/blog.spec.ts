@@ -94,6 +94,26 @@ test("ダークテーマのコードブロックに十分なコントラスト�
   expect(results.violations).toEqual([]);
 });
 
+test("狭い画面で広告が記事より広くなっても、広告より下の要素は記事の幅に収まる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(articlePath);
+  // AdSenseの全幅のレスポンシブ広告は、insに画面の幅を超えるpxの幅を指定することがある。
+  // E2Eでは広告を読み込まないため、同じ状態をinsの幅で再現する。
+  await page.locator("ins.adsbygoogle").evaluate((ins) => {
+    (ins as HTMLElement).style.width = "600px";
+  });
+
+  const footer = await page.locator(".post-footer").boundingBox();
+  if (!footer) throw new Error(".post-footerが表示されていません");
+  for (const selector of [".ad-slot", ".coffee", ".related"]) {
+    const box = await page.locator(selector).boundingBox();
+    if (!box) throw new Error(`${selector}が表示されていません`);
+    expect(box.x + box.width, selector).toBeLessThanOrEqual(footer.x + footer.width + 1);
+  }
+});
+
 for (const path of ["/", articlePath, tableArticlePath]) {
   test(`axeで重大なアクセシビリティ違反がない: ${path}`, async ({ page }) => {
     await page.goto(path);
