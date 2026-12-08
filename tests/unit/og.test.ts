@@ -4,11 +4,11 @@ import { test } from "node:test";
 import sharp from "sharp";
 import { createOgImage } from "../../src/lib/og.ts";
 
-// src/lib/og.tsのレイアウトに合わせる。1200x630の画像に、左右72px・上下64pxの余白を取り、
-// 右下の余白の内側に72pxのロゴを置いている。
+// src/lib/og.tsのレイアウトに合わせる。1200x630の画像に、左右72px、上64px、下120pxの余白を取り、
+// 右下の余白の内側に72pxのロゴを置いている。下の余白は、Xのカードでタイトルが重なる範囲を空けるためのもの。
 const width = 1200;
 const height = 630;
-const padding = { x: 72, y: 64 };
+const padding = { x: 72, top: 64, bottom: 120 };
 const logoSize = 72;
 const background = [0x0d, 0x11, 0x17];
 
@@ -43,7 +43,7 @@ test("長いタイトルでも余白に描画がはみ出さず、右下にロ�
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const inside =
-        x >= padding.x && x < width - padding.x && y >= padding.y && y < height - padding.y;
+        x >= padding.x && x < width - padding.x && y >= padding.top && y < height - padding.bottom;
       if (!inside && difference(x, y, background) > 12) {
         overflowPixels += 1;
       }
@@ -59,7 +59,7 @@ test("長いタイトルでも余白に描画がはみ出さず、右下にロ�
     .raw()
     .toBuffer();
   const logoLeft = width - padding.x - logoSize;
-  const logoTop = height - padding.y - logoSize;
+  const logoTop = height - padding.bottom - logoSize;
   let logoDifference = 0;
   for (let y = 0; y < logoSize; y += 1) {
     for (let x = 0; x < logoSize; x += 1) {
