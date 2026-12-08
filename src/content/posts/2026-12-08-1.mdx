@@ -18,10 +18,9 @@ draft: false
 ---
 
 Microsoft Intune（以下、Intune）では、設定カタログやスクリプトなどの方法で、Windowsデバイスのレジストリに値を配布できます。
-配布した値は、アプリケーションの更新に合わせて見直していくことになりますが、更新のしやすさや配布をやめたときの値の扱いは、方法によって異なります。
+配布した値はアプリケーションの更新に合わせて見直すことになりますが、更新のしやすさや配布をやめたときの値の扱いは、方法によって異なります。
 
 今回はIntuneでレジストリに値を配布する主な5つの方法を、実機で確かめた結果とともに比べます。
-筆者は、設定カタログにある設定は設定カタログ、サードパーティのADMXはカスタムプロファイル、ADMXでは配布できない設定はスクリプト、という順番で選ぶのがよいと考えています。
 
 検証した環境は次のとおりです。
 
@@ -93,21 +92,18 @@ intune.server -> client.paths.profile.mdm: OMA-DM
 client.paths.script.ime -> intune.server: 問い合わせ
 ```
 
-設定カタログ、ADMXのインポート、カスタムプロファイルでは、MDMクライアントが受け取った設定を、Policy CSPがADMXの定義に従って書き込みます。
-しくみは[Microsoft IntuneでサードパーティのADMXを配布する](/post/2026-10-14-1)で詳しく紹介しています。
+Policy CSPがADMXの定義に従って値を書き込むしくみは[Microsoft IntuneでサードパーティのADMXを配布する](/post/2026-10-14-1)で詳しく紹介しています。
 Policy CSPは、ポリシーが外されると、そのポリシーで書き込んだ値を削除します。
 そのため、ポリシーを外しても値が残る「入れ墨」は、基本的に起きません。
 入れ墨については[ADMXのしくみと読み方](/post/2026-10-05-1)で紹介しています。
 
-プラットフォームスクリプトと修復スクリプトでは、IMEが受け取ったPowerShellのスクリプトがレジストリに直接書き込みます。
 スクリプトは配布をやめても値を元に戻さないため、入れ墨への対策は自分で用意する必要があります。
 
 ## プロファイルで配布する3つの方法
 
 ### 方法1：設定カタログ
 
-設定カタログはIntuneに組み込まれた設定から選んで配布する方法です。
-Microsoft EdgeやGoogle Chromeなど、主要なアプリケーションのADMXの設定が含まれています。
+設定カタログには、Microsoft EdgeやGoogle Chromeなど、主要なアプリケーションのADMXの設定が含まれています。
 
 ADMXの用意も取り込みの管理もいらず、アプリケーションの新しいポリシーへの対応もIntuneに任せられます。
 Microsoft Edgeの「Hide the First-run experience and splash screen」（`HideFirstRunExperience`）を配布したプロファイルを削除すると、ポリシーの削除イベント（819）が記録され、値は削除されました。
@@ -316,7 +312,7 @@ ADMXのインポートと異なり値は消えませんでしたが、外した�
 
 ### 方法2と方法3に共通する書き込めないレジストリ
 
-ADMXのインポートとカスタムプロファイルでADMXを取り込む場合は、書き込める場所に制限があります。
+方法2と方法3で取り込んだADMXには、書き込める場所に制限があります。
 [Win32 and Desktop Bridge app ADMX policy Ingestion](https://learn.microsoft.com/en-us/windows/client-management/win32-and-centennial-app-policy-configuration)によると、取り込んだADMXのポリシーは、次のキーの配下に書き込めません。
 
 - `System`
@@ -554,7 +550,7 @@ Policy CSPを使う3つの方法も、同期しただけでは戻らず、戻す
 [^intune-license]: Microsoft Intune Plan 1はMicrosoft 365 Business Premium、E3、E5などに含まれます。
 [^remediations-license]: Windows Enterprise E3、E5（Microsoft 365 F3、E3、E5に含まれる）、Windows Education A3、A5、Windows Virtual Desktop Access（VDA）のいずれかが必要です。Microsoft 365 Business Premiumには含まれません。
 
-それぞれのメリットとデメリットをまとめると、次のとおりです。
+それぞれのメリットとデメリットは次のとおりです。
 
 | 方法 | メリット | デメリット |
 | --- | --- | --- |
@@ -580,7 +576,10 @@ Intune管理センターの画面でプロファイルやスクリプトを管�
 
 サードパーティのADMXでカスタムプロファイルを選ぶのは、アプリケーションを使い続ける限り、ADMXのバージョンの更新がいずれ必要になるためです。
 ADMXのインポートは画面で設定を選べて手軽ですが、複数のバージョンを並べて管理するのが難しく、今回の検証では新旧のバージョンを切り替えるときに値まで消えました。
-また、2022年8月に公開プレビューとして追加されてから、執筆時点でもプレビューのままです。
+また、2022年8月に公開プレビューとして追加されてから4年以上たち、執筆時点でもプレビューのままです。
+Microsoft Entra IDの動的グループで使える[memberOf](https://learn.microsoft.com/en-us/entra/identity/users/groups-dynamic-rule-member-of)のプレビューは、一般提供されないまま2026年11月3日で終わり、別のプレビューの機能へ置き換えられました。
+筆者は、ADMXのインポートがこれほど長くプレビューのままであることに不安を感じています。
+一般提供になるのか、memberOfのように提供が終わるのかを見通せないためです。
 
 カスタムプロファイルはOMA-URIを手で書く手間がかかるものの、AppNameとFileUidを固定すれば、ADMXの中身を差し替えるだけで値を保ったまま更新できます。
 
