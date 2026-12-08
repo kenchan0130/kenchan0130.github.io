@@ -74,7 +74,11 @@ export async function createOgImage({ title, category = "Blog", date = "" }: OgO
       `OGP画像のフォントにない文字があります: ${[...new Set(missingSegments)].join(", ")}（${title}）`,
     );
   }
-  return sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toBuffer();
+  // 背景が単色で文字とロゴだけの画像のため、256色のパレットにしても見た目は変わらず、ファイルは約半分になる。
+  return sharp(Buffer.from(svg))
+    .removeAlpha()
+    .png({ compressionLevel: 9, palette: true })
+    .toBuffer();
 }
 
 // OGP画像の生成はsatoriがCJKフォントを解析するため1枚0.5秒以上かかる。ビルドのたびに作り直さないよう、
