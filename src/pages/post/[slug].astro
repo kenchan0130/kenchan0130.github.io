@@ -260,6 +260,9 @@ const jsonLd = {
     border-top: 1px solid var(--border);
     display: grid;
     gap: 3rem;
+    /* AdSenseの全幅のレスポンシブ広告は、insに記事より広いpxの幅を指定することがある。
+       列の幅を広告の幅で広げず、広告より下の要素も記事の幅に収める。 */
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 4rem;
     padding-top: 3rem;
   }
