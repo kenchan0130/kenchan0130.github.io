@@ -314,6 +314,8 @@ const jsonLd = {
     .post-shell {
       display: block;
       max-width: calc(var(--article-width) + 2.5rem);
+      /* 記事を枠で囲まない幅では、下の余白をフッターの上の余白だけにして、ほかのページとそろえる。 */
+      padding-bottom: 0;
     }
     .post-shell > article {
       border: 0;

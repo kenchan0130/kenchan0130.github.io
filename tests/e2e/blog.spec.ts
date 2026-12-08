@@ -114,6 +114,22 @@ test("狭い画面で広告が記事より広くなっても、広告より下�
   }
 });
 
+test("狭い画面で記事の下とフッターの間がほかのページと同じになる", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const gapAbove = async (selector: string) =>
+    page.evaluate((lastSelector) => {
+      const last = document.querySelector(lastSelector);
+      const footer = document.querySelector("footer.site-footer");
+      if (!last || !footer) throw new Error("要素が見つかりません");
+      return footer.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+    }, selector);
+
+  await page.goto("/archives");
+  const archivesGap = await gapAbove("main");
+  await page.goto(articlePath);
+  expect(await gapAbove(".post-footer")).toBe(archivesGap);
+});
+
 for (const path of ["/", articlePath, tableArticlePath]) {
   test(`axeで重大なアクセシビリティ違反がない: ${path}`, async ({ page }) => {
     await page.goto(path);
